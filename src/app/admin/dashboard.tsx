@@ -4,7 +4,8 @@ import { useState } from "react";
 import { saveProjectOrder } from "@/app/admin/actions";
 import { Image } from "@/components/image";
 import { type CollectionKind, collections } from "@/lib/collections";
-import { pad } from "@/lib/utils";
+import { STATUS_LABELS } from "@/lib/projectOptions";
+import { cn, pad } from "@/lib/utils";
 import type { StoredProject } from "@/types";
 
 /**
@@ -68,7 +69,11 @@ export const Dashboard: React.FC<{
             <a
               href={`${adminPath}/${project.slug}`}
               draggable={false}
-              className="relative block aspect-square overflow-hidden bg-neutral-200"
+              className={cn(
+                "relative block aspect-square overflow-hidden bg-neutral-200",
+                // Drafts aren't on the site; they look it.
+                project.status === "draft" && "opacity-50 grayscale",
+              )}
             >
               {project.image.url && (
                 <Image
@@ -85,7 +90,11 @@ export const Dashboard: React.FC<{
                 <h2 className="mb-1 font-semibold uppercase">
                   {project.name || "(untitled)"}
                 </h2>
-                <p className="text-muted">{project.projectType}</p>
+                <p className="text-muted">
+                  {project.projectType}
+                  {project.status !== "published" &&
+                    ` · ${STATUS_LABELS[project.status]}`}
+                </p>
               </div>
             </div>
           </li>

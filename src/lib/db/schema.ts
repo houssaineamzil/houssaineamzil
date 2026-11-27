@@ -7,6 +7,7 @@ import {
   timestamp,
   uuid,
 } from "drizzle-orm/pg-core";
+import type { ProjectStatus } from "@/lib/projectOptions";
 import type { MediaType } from "@/types";
 
 // Works and experiments are deliberately two separate tables with the same
@@ -15,6 +16,7 @@ import type { MediaType } from "@/types";
 const projectColumns = () => ({
   id: uuid("id").primaryKey().defaultRandom(),
   slug: text("slug").notNull().unique(),
+  status: text("status").$type<ProjectStatus>().notNull().default("published"),
   name: text("name").notNull(),
   description: text("description").notNull().default(""),
   // Optional case-study sections shown under the description on work pages:

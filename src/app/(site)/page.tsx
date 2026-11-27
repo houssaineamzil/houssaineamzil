@@ -8,15 +8,18 @@ import { getCollection } from "@/services/projects";
 // picks one at the lg breakpoint; the slider additionally refuses to mount
 // below it, so it never runs its listeners or audio on small screens.
 const Page: NextPage = async () => {
-  const projects = await getCollection("works").getAll();
+  const projects = await getCollection("works").getListed();
   // The slider is a client component: send it only what its cards show, not
   // every project's gallery and case-study text.
-  const summaries = projects.map(({ slug, name, projectType, image }) => ({
-    slug,
-    name,
-    projectType,
-    image,
-  }));
+  const summaries = projects.map(
+    ({ slug, name, projectType, image, status }) => ({
+      slug,
+      name,
+      projectType,
+      image,
+      status,
+    }),
+  );
   return (
     <>
       <div className="hidden lg:block">

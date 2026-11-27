@@ -11,6 +11,8 @@ import type { ProjectType } from "@/types";
 
 const blankProject: ProjectType = {
   slug: "",
+  // New projects start hidden until they are published.
+  status: "draft",
   name: "",
   description: "",
   strategy: "",

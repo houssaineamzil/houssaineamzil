@@ -2,7 +2,7 @@
 
 import gsap from "gsap";
 import NextImage from "next/image";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { prefersReducedMotion } from "@/lib/motion";
 import { cn, isVideoSrc } from "@/lib/utils";
 import type { MediaType } from "@/types";
@@ -15,12 +15,44 @@ interface Props {
 
 /** How far the highlight frame extends beyond a thumbnail's own edges, in px. */
 const OUTSET = 8;
+/** The rail shows this many thumbnails at once and scrolls for the rest. */
+const MAX_VISIBLE = 5;
+/** Height of the fade on a scrollable end, in px. */
+const FADE = 32;
 
 export const GalleryMinimap: React.FC<Props> = ({ images, onAdd }) => {
   // Re-measure when the set of images changes, not on every render.
   const signature = images.map((image) => image.url).join("|");
   const railRef = useRef<HTMLDivElement | null>(null);
   const indicatorRef = useRef<HTMLDivElement | null>(null);
+  const viewportRef = useRef<HTMLDivElement | null>(null);
+  // Which ends of the rail have more thumbnails beyond them (they fade out).
+  const [fade, setFade] = useState({ top: false, bottom: false });
+
+  // Show only MAX_VISIBLE thumbnails; the viewport scrolls for the rest.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: signature is a re-run trigger for fresh DOM nodes
+  useEffect(() => {
+    const viewport = viewportRef.current;
+    if (!viewport) return;
+    const thumbs = viewport.querySelectorAll<HTMLElement>("[data-thumb]");
+    const last = thumbs[MAX_VISIBLE - 1];
+    // + the viewport's own 8px padding top and bottom
+    viewport.style.maxHeight = last
+      ? `${last.offsetTop + last.offsetHeight + OUTSET * 2}px`
+      : "";
+
+    const update = () => {
+      const top = viewport.scrollTop > 1;
+      const bottom =
+        viewport.scrollTop + viewport.clientHeight < viewport.scrollHeight - 1;
+      setFade((prev) =>
+        prev.top === top && prev.bottom === bottom ? prev : { top, bottom },
+      );
+    };
+    update();
+    viewport.addEventListener("scroll", update, { passive: true });
+    return () => viewport.removeEventListener("scroll", update);
+  }, [signature]);
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: signature isn't read directly, it's a re-run trigger so the rail re-measures fresh DOM nodes after client-side navigation to a different project
   useEffect(() => {
@@ -104,6 +136,22 @@ export const GalleryMinimap: React.FC<Props> = ({ images, onAdd }) => {
         localProgress,
       );
 
+      // Keep the highlighted thumbnail in view when the rail is longer than
+      // its window (the viewport's 8px padding sits above the rail).
+      const viewport = viewportRef.current;
+      if (viewport) {
+        const scrollTop = top + height / 2 + OUTSET - viewport.clientHeight / 2;
+        if (reducedMotion) viewport.scrollTop = scrollTop;
+        else {
+          gsap.to(viewport, {
+            scrollTop,
+            duration: 0.6,
+            ease: "power3.out",
+            overwrite: "auto",
+          });
+        }
+      }
+
       if (!revealed) {
         gsap.set(indicator, { y: top - OUTSET, height: 0 });
         return;
@@ -175,7 +223,15 @@ export const GalleryMinimap: React.FC<Props> = ({ images, onAdd }) => {
   if (images.length < 2 && !onAdd) return null;
 
   return (
-    <div className="fixed top-60 z-20 hidden md:left-[calc(42%-4.5rem)] md:block">
+    <div
+      ref={viewportRef}
+      // The padding leaves room for the highlight frame, which extends
+      // beyond the thumbnails; the mask fades whichever end can scroll.
+      className="fixed top-60 z-20 hidden -m-2 overflow-y-auto p-2 md:left-[calc(42%-4.5rem)] md:block"
+      style={{
+        maskImage: `linear-gradient(to bottom, transparent 0, black ${fade.top ? FADE : 0}px, black calc(100% - ${fade.bottom ? FADE : 0}px), transparent 100%)`,
+      }}
+    >
       <div ref={railRef} className="relative flex w-16 flex-col gap-2">
         {images.map((image, imageIndex) => {
           // Videos can't render through next/image directly — a poster must

@@ -8,6 +8,7 @@ import { useUploads } from "@/app/admin/useUploads";
 import { InlineText } from "@/components/inlineEdit";
 import { ProjectDetail, type ProjectEditApi } from "@/components/projectDetail";
 import { type CollectionKind, collections } from "@/lib/collections";
+import { STATUS_LABELS } from "@/lib/projectOptions";
 import type { MediaType, ProjectType } from "@/types";
 
 interface Props {
@@ -72,11 +73,14 @@ export const ProjectEditor: React.FC<Props> = ({
       ),
   };
 
-  const handleSave = () =>
+  // Publish and unpublish save straight away, so the button does what it says.
+  const handleSave = (status = draft.status) =>
     save(async () => {
+      if (status !== draft.status) update("status", status);
       // Empty slots (added but never filled) aren't saved.
       await saveProject(kind, {
         ...draft,
+        status,
         gallery: draft.gallery.filter((item) => item.url),
       });
       // Admin edit routes are keyed by slug, not the DB id.
@@ -109,19 +113,32 @@ export const ProjectEditor: React.FC<Props> = ({
         error={error}
         saving={saving}
         uploading={pending > 0}
-        onSave={handleSave}
+        onSave={() => handleSave()}
         actions={
-          draft.id && (
+          <>
+            {draft.id && (
+              <button
+                type="button"
+                onClick={handleDelete}
+                className="border border-red-400 px-3 py-1 text-red-600 uppercase"
+              >
+                Delete
+              </button>
+            )}
             <button
               type="button"
-              onClick={handleDelete}
-              className="border border-red-400 px-3 py-1 text-red-600 uppercase"
+              onClick={() =>
+                handleSave(draft.status === "published" ? "draft" : "published")
+              }
+              disabled={saving || pending > 0}
+              className="border border-black px-3 py-1 uppercase disabled:opacity-50"
             >
-              Delete
+              {draft.status === "published" ? "Unpublish" : "Publish"}
             </button>
-          )
+          </>
         }
       >
+        <span className="text-muted">{STATUS_LABELS[draft.status]}</span>
         <span className="flex gap-2">
           <span className="text-muted">Slug</span>
           <InlineText
@@ -131,6 +148,19 @@ export const ProjectEditor: React.FC<Props> = ({
             className="normal-case"
           />
         </span>
+        {/* Coming soon: listed on the site as a locked card with no page. A
+            published project must be unpublished first. */}
+        <label className="flex items-center gap-2">
+          <input
+            type="checkbox"
+            checked={draft.status === "coming-soon"}
+            disabled={draft.status === "published"}
+            onChange={(e) =>
+              update("status", e.target.checked ? "coming-soon" : "draft")
+            }
+          />
+          Coming soon
+        </label>
         {kind === "works" && (
           <label className="flex items-center gap-2">
             <input

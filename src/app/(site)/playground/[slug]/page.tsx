@@ -10,7 +10,9 @@ interface Props {
 // a visit is a cached file, not a database round trip. A slug added later is
 // built on its first visit.
 export const generateStaticParams = async () =>
-  (await getCollection("experiments").getAll()).map(({ slug }) => ({ slug }));
+  (await getCollection("experiments").getPublished()).map(({ slug }) => ({
+    slug,
+  }));
 
 export const generateMetadata = async ({ params }: Props): Promise<Metadata> =>
   projectMetadata("experiments", (await params).slug);

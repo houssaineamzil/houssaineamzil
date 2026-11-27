@@ -87,49 +87,60 @@ export const ArchiveList: React.FC<Props> = ({ projects, basePath }) => {
 
   return (
     <div ref={containerRef} className="mt-36 **:data-reveal-item:opacity-0">
-      {projects.map((project, index) => (
-        <div key={project.slug}>
-          <div
-            data-divider
-            className="h-px bg-neutral-200"
-            style={{ width: 0 }}
-          />
+      {projects.map((project, index) => {
+        const locked = project.status === "coming-soon";
+        // A locked row is listed but goes nowhere.
+        const Row: React.ElementType = locked ? "div" : NextLink;
+        return (
+          <div key={project.slug}>
+            <div
+              data-divider
+              className="h-px bg-neutral-200"
+              style={{ width: 0 }}
+            />
 
-          <NextLink
-            data-row
-            href={`${basePath}/${project.slug}`}
-            className="group pointer-events-none flex items-center gap-6 py-6 text-[11px] uppercase"
-          >
-            <span data-reveal-item className="text-muted">
-              {pad(index + 1)}
-            </span>
-            <h2
-              data-reveal-item
-              className="flex-1 font-semibold transition-opacity group-hover:opacity-60"
+            <Row
+              data-row
+              {...(locked
+                ? { "data-cursor": "Coming soon" }
+                : { href: `${basePath}/${project.slug}` })}
+              className="group pointer-events-none flex items-center gap-6 py-6 text-[11px] uppercase"
             >
-              {project.name}
-            </h2>
-            <p data-reveal-item className="text-muted hidden sm:block">
-              {project.projectType}
-            </p>
-            <p data-reveal-item className="text-muted">
-              {project.year}
-            </p>
+              <span data-reveal-item className="text-muted">
+                {pad(index + 1)}
+              </span>
+              <h2
+                data-reveal-item
+                className="flex-1 font-semibold transition-opacity group-hover:opacity-60"
+              >
+                {project.name}
+              </h2>
+              <p data-reveal-item className="text-muted hidden sm:block">
+                {project.projectType}
+              </p>
+              <p data-reveal-item className="text-muted">
+                {locked ? "Coming soon" : project.year}
+              </p>
 
-            {/* Hover preview — fixed at the same spot for every row, so only
+              {!locked && (
+                <>
+                  {/* Hover preview — fixed at the same spot for every row, so only
             the actively hovered row's image is ever visible. */}
-            <div className="pointer-events-none fixed top-1/2 right-8 z-10 hidden size-(--card-size) -translate-y-1/2 bg-neutral-200 opacity-0 transition-opacity duration-300 group-hover:opacity-100 lg:block xl:right-16">
-              <Image
-                fill
-                src={project.image.url}
-                alt={project.image.alt}
-                sizes="25vw"
-                className="object-cover"
-              />
-            </div>
-          </NextLink>
-        </div>
-      ))}
+                  <div className="pointer-events-none fixed top-1/2 right-8 z-10 hidden size-(--card-size) -translate-y-1/2 bg-neutral-200 opacity-0 transition-opacity duration-300 group-hover:opacity-100 lg:block xl:right-16">
+                    <Image
+                      fill
+                      src={project.image.url}
+                      alt={project.image.alt}
+                      sizes="25vw"
+                      className="object-cover"
+                    />
+                  </div>
+                </>
+              )}
+            </Row>
+          </div>
+        );
+      })}
     </div>
   );
 };

@@ -55,7 +55,7 @@ const SliderTrack: React.FC<{ projects: ProjectSummary[] }> = ({
   projects,
 }) => {
   const cardsRef = useRef<HTMLDivElement | null>(null);
-  const itemRefs = useRef<(HTMLAnchorElement | null)[]>([]);
+  const itemRefs = useRef<(HTMLElement | null)[]>([]);
   const tickPoolRef = useRef<HTMLAudioElement[] | null>(null);
   const tickPoolIndexRef = useRef(0);
   const [repeatCount, setRepeatCount] = useState(1);
@@ -89,7 +89,7 @@ const SliderTrack: React.FC<{ projects: ProjectSummary[] }> = ({
 
     // Safely collect currently mounted items
     const trackItems = itemRefs.current.filter(
-      (el): el is HTMLAnchorElement => el !== null,
+      (el): el is HTMLElement => el !== null,
     );
     if (trackItems.length === 0) return;
 
@@ -155,7 +155,7 @@ const SliderTrack: React.FC<{ projects: ProjectSummary[] }> = ({
     // every frame: reading offsets between per-card writes would force a
     // reflow per card per frame while the track moves.
     let totalWidth = 0;
-    let measured: { el: HTMLAnchorElement; width: number; left: number }[] = [];
+    let measured: { el: HTMLElement; width: number; left: number }[] = [];
     const measure = () => {
       totalWidth = container.scrollWidth;
       measured = trackItems.map((el) => ({

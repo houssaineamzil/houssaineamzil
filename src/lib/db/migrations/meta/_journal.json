@@ -78,6 +78,13 @@
       "when": 1794513754081,
       "tag": "0010_drop_labels",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1795814341454,
+      "tag": "0011_add_project_status",
+      "breakpoints": true
     }
   ]
 }

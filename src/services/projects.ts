@@ -3,7 +3,12 @@ import { cache } from "react";
 import type { CollectionKind } from "@/lib/collections";
 import { db } from "@/lib/db/client";
 import { experiments, projects } from "@/lib/db/schema";
-import { assertOneOf, PROJECT_TYPES, ROLES } from "@/lib/projectOptions";
+import {
+  assertOneOf,
+  PROJECT_STATUSES,
+  PROJECT_TYPES,
+  ROLES,
+} from "@/lib/projectOptions";
 import { assertPersistableUrl } from "@/lib/utils";
 import type { ProjectType, StoredProject } from "@/types";
 
@@ -16,6 +21,7 @@ const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const toProject = (row: Row): StoredProject => ({
   id: row.id,
   slug: row.slug,
+  status: row.status,
   name: row.name,
   description: row.description,
   strategy: row.strategy,
@@ -41,6 +47,7 @@ function validate(input: ProjectInput): void {
     );
   }
   if (!input.name) throw new Error("name must not be empty");
+  assertOneOf(input.status, PROJECT_STATUSES, "status");
   assertOneOf(input.projectType, PROJECT_TYPES, "project type");
   assertOneOf(input.role, ROLES, "role");
   if (input.url && !/^https?:\/\/\S+$/i.test(input.url)) {
@@ -69,6 +76,13 @@ function createCollection(table: typeof projects) {
     return (await getAll()).find((p) => p.slug === slug) ?? null;
   }
 
+  // What visitors may see. Lists show published projects and the locked
+  // "coming soon" ones; only published ones have a page (and prev/next links).
+  const getListed = async () =>
+    (await getAll()).filter((p) => p.status !== "draft");
+  const getPublished = async () =>
+    (await getAll()).filter((p) => p.status === "published");
+
   async function upsert(rawInput: ProjectInput): Promise<StoredProject> {
     const input = {
       ...rawInput,
@@ -91,6 +105,7 @@ function createCollection(table: typeof projects) {
 
     const values = {
       slug: input.slug,
+      status: input.status,
       name: input.name,
       description: input.description,
       strategy: input.strategy,
@@ -145,7 +160,15 @@ function createCollection(table: typeof projects) {
       .where(inArray(table.id, orderedIds));
   }
 
-  return { getAll, getBySlug, upsert, remove, reorder };
+  return {
+    getAll,
+    getBySlug,
+    getListed,
+    getPublished,
+    upsert,
+    remove,
+    reorder,
+  };
 }
 
 const byKind = {

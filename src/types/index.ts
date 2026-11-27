@@ -1,3 +1,4 @@
+import type { ProjectStatus } from "@/lib/projectOptions";
 export interface MediaType {
   url: string;
   alt: string;
@@ -9,6 +10,8 @@ export interface ProjectType {
   id?: string;
   name: string;
   slug: string;
+  /** Where the project is in its life: see PROJECT_STATUSES. */
+  status: ProjectStatus;
   description: string;
   /** Optional case-study sections; empty string hides the section. */
   strategy: string;
@@ -33,7 +36,7 @@ export interface ProjectType {
 /** What a project card needs: sent to the client instead of the whole project. */
 export type ProjectSummary = Pick<
   ProjectType,
-  "slug" | "name" | "projectType" | "image"
+  "slug" | "name" | "projectType" | "image" | "status"
 >;
 
 /** A project as stored: always has its database id. */

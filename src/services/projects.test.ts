@@ -4,6 +4,7 @@ import {
   experiments as experimentsTable,
   projects as projectsTable,
 } from "@/lib/db/schema";
+import type { ProjectStatus } from "@/lib/projectOptions";
 import { getCollection } from "./projects";
 
 const works = getCollection("works");
@@ -11,6 +12,7 @@ const experiments = getCollection("experiments");
 
 const baseInput = {
   slug: "test-project",
+  status: "published" as ProjectStatus,
   name: "Test Project",
   description: "",
   strategy: "",
@@ -88,6 +90,29 @@ describe("projects service", () => {
     await expect(
       works.upsert({ ...baseInput, url: "javascript:alert(1)" }),
     ).rejects.toThrow(/url/i);
+  });
+
+  it("shows drafts to the admin only, and coming-soon projects as locked", async () => {
+    await works.upsert({ ...baseInput, slug: "live" });
+    await works.upsert({ ...baseInput, slug: "hidden", status: "draft" });
+    await works.upsert({ ...baseInput, slug: "teaser", status: "coming-soon" });
+
+    expect((await works.getAll()).map((p) => p.slug)).toEqual([
+      "live",
+      "hidden",
+      "teaser",
+    ]);
+    expect((await works.getListed()).map((p) => p.slug)).toEqual([
+      "live",
+      "teaser",
+    ]);
+    expect((await works.getPublished()).map((p) => p.slug)).toEqual(["live"]);
+  });
+
+  it("rejects an unknown status", async () => {
+    await expect(
+      works.upsert({ ...baseInput, status: "archived" as ProjectStatus }),
+    ).rejects.toThrow(/status/i);
   });
 
   it("rejects an empty slug", async () => {

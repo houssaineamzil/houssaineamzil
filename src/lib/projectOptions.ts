@@ -10,6 +10,19 @@ export const PROJECT_TYPES = [
   "Theme",
 ] as const;
 
+/**
+ * draft: hidden from the site (admin only). published: live. coming-soon: shown
+ * in the lists as a locked card with no page behind it.
+ */
+export const PROJECT_STATUSES = ["draft", "published", "coming-soon"] as const;
+export type ProjectStatus = (typeof PROJECT_STATUSES)[number];
+
+export const STATUS_LABELS: Record<ProjectStatus, string> = {
+  draft: "Draft",
+  published: "Published",
+  "coming-soon": "Coming soon",
+};
+
 export const ROLES = [
   "Art Director",
   "Designer",

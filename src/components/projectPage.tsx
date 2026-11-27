@@ -9,7 +9,9 @@ export const projectMetadata = async (
   kind: CollectionKind,
   slug: string,
 ): Promise<Metadata> => {
-  const project = await getCollection(kind).getBySlug(slug);
+  const project = (await getCollection(kind).getPublished()).find(
+    (p) => p.slug === slug,
+  );
   if (!project) return { title: "Not found" };
   // The first words of the story make the best search snippet.
   const summary = (project.strategy || project.description).slice(0, 160);
@@ -28,7 +30,7 @@ export const ProjectPage = async ({
   slug: string;
 }) => {
   const [all, links] = await Promise.all([
-    getCollection(kind).getAll(),
+    getCollection(kind).getPublished(),
     getSiteLinks(),
   ]);
   const index = all.findIndex((p) => p.slug === slug);
