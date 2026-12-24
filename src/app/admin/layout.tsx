@@ -3,10 +3,8 @@ import type { ReactNode } from "react";
 import { logout } from "@/app/admin/actions";
 import { collections } from "@/lib/collections";
 
-// Independent of whatever the site's own robots policy is (the whole site
-// is currently noindexed as a preview-branch rule — see public/robots.txt
-// — which won't be true forever). /admin must stay out of search results
-// and link previews permanently, regardless of that.
+// Independent of the site's own robots policy (see lib/indexing.ts): /admin
+// must stay out of search results and link previews on the live site too.
 export const metadata: Metadata = {
   robots: {
     index: false,
