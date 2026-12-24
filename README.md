@@ -37,5 +37,18 @@ bun run db:generate   # after editing src/lib/db/schema.ts
 bun run db:migrate
 ```
 
-`next build` runs migrations first (`prebuild`), so every Vercel build, preview
-ones included, migrates the shared database.
+`next build` runs migrations first (`prebuild`), so every Vercel build migrates
+the database it is connected to.
+
+Production and the `v3` preview have separate databases: `DATABASE_URL` has its
+own value for Preview (v3) on Vercel. Content edited on one never appears on the
+other. Previews of any other branch still use the production database.
+
+## Live content
+
+Pages are built ahead of time, yet follow the database. Triggers raise
+`content_version` on every change to the content tables, whether it comes from
+the admin or from plain SQL. Open pages ask `/api/content-version` on load, on
+focus and every 10 seconds; when the number moved, the site rebuilds its pages
+and the open one updates in place. A new content table needs the same trigger
+(see migration `0012_content_version.sql`).

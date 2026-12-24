@@ -1,11 +1,14 @@
 import ReactLenis from "lenis/react";
-import type { ReactNode } from "react";
+import { Fragment, type ReactNode } from "react";
 import { CursorTail } from "@/components/cursorTail";
+import { LiveContent } from "@/components/liveContent";
 import { Navigation } from "@/components/navigation";
+import { getContentVersion } from "@/services/contentVersion";
 
 // The public site only: smooth scrolling, the nav and the cursor tail. /admin
 // keeps native scrolling, which suits its forms and drag-to-reorder.
-const SiteLayout = ({ children }: { children: ReactNode }) => {
+const SiteLayout = async ({ children }: { children: ReactNode }) => {
+  const version = await getContentVersion();
   return (
     <ReactLenis
       root
@@ -22,7 +25,10 @@ const SiteLayout = ({ children }: { children: ReactNode }) => {
     >
       <Navigation />
       <CursorTail />
-      {children}
+      <LiveContent version={version} />
+      {/* Keyed so new content mounts afresh: the slider and the text reveals
+          rewrite their own DOM, which can't be patched underneath them. */}
+      <Fragment key={version}>{children}</Fragment>
     </ReactLenis>
   );
 };

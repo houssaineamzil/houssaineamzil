@@ -10,6 +10,7 @@ import {
   ROLES,
 } from "@/lib/projectOptions";
 import { assertPersistableUrl } from "@/lib/utils";
+import { getContentVersion } from "@/services/contentVersion";
 import type { ProjectType, StoredProject } from "@/types";
 
 export type ProjectInput = Omit<ProjectType, "id"> & { id?: string };
@@ -68,6 +69,8 @@ function createCollection(table: typeof projects) {
   // React's per-request memoisation: a project page reads the list for its
   // prev/next links and again for its metadata, but hits the DB once.
   const getAll = cache(async (): Promise<StoredProject[]> => {
+    // Read first: see getContentVersion.
+    await getContentVersion();
     const rows = await db.select().from(table).orderBy(asc(table.sortOrder));
     return rows.map(toProject);
   });

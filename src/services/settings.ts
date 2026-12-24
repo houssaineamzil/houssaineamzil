@@ -4,6 +4,7 @@ import { db } from "@/lib/db/client";
 import type { AboutContent, SiteLinks } from "@/lib/db/schema";
 import { siteSettings } from "@/lib/db/schema";
 import { assertPersistableUrl } from "@/lib/utils";
+import { getContentVersion } from "@/services/contentVersion";
 
 const ABOUT_ID = "about";
 const LINKS_ID = "links";
@@ -31,6 +32,8 @@ async function readSetting<T extends AboutContent | SiteLinks>(
   id: string,
   fallback: T,
 ): Promise<T> {
+  // Read first: see getContentVersion.
+  await getContentVersion();
   const [row] = await db
     .select()
     .from(siteSettings)

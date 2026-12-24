@@ -1,4 +1,5 @@
 import {
+  bigint,
   boolean,
   integer,
   jsonb,
@@ -62,4 +63,12 @@ export const siteSettings = pgTable("site_settings", {
   id: text("id").primaryKey(),
   content: jsonb("content").notNull().$type<AboutContent | SiteLinks>(),
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
+});
+
+// One row, raised by database triggers on every change to the tables above
+// (see migration 0012), so an edit made straight in the database counts as
+// much as one made in the admin. Open pages watch it to know when to update.
+export const contentVersion = pgTable("content_version", {
+  id: integer("id").primaryKey().default(1),
+  version: bigint("version", { mode: "number" }).notNull().default(1),
 });

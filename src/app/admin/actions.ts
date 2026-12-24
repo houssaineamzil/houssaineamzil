@@ -10,7 +10,7 @@ import {
   SESSION_COOKIE_MAX_AGE_SECONDS,
   SESSION_COOKIE_NAME,
 } from "@/lib/auth";
-import { type CollectionKind, collections } from "@/lib/collections";
+import type { CollectionKind } from "@/lib/collections";
 import type { AboutContent, SiteLinks } from "@/lib/db/schema";
 import { getCollection, type ProjectInput } from "@/services/projects";
 import { updateAboutContent, updateSiteLinks } from "@/services/settings";
@@ -50,15 +50,9 @@ export async function logout(): Promise<void> {
   redirect("/admin/login");
 }
 
-// Any change can reach every project page: neighbours' prev/next links move
-// on reorder, and a rename or delete changes which URLs exist. The home page
-// shows works only, so only works revalidate it.
-function revalidateCollection(kind: CollectionKind) {
-  const { publicPath } = collections[kind];
-  revalidatePath(publicPath);
-  revalidatePath(`${publicPath}/[slug]`, "page");
-  if (kind === "works") revalidatePath("/");
-}
+// Every page carries the content version it was built from, and any save
+// raises it, so all of them are rebuilt (each on its next visit).
+const revalidateSite = () => revalidatePath("/", "layout");
 
 export async function saveProject(
   kind: CollectionKind,
@@ -66,7 +60,7 @@ export async function saveProject(
 ): Promise<{ id: string }> {
   await requireAdmin();
   const saved = await getCollection(kind).upsert(input);
-  revalidateCollection(kind);
+  revalidateSite();
   return { id: saved.id };
 }
 
@@ -76,7 +70,7 @@ export async function removeProject(
 ): Promise<void> {
   await requireAdmin();
   await getCollection(kind).remove(id);
-  revalidateCollection(kind);
+  revalidateSite();
 }
 
 export async function saveProjectOrder(
@@ -85,17 +79,17 @@ export async function saveProjectOrder(
 ): Promise<void> {
   await requireAdmin();
   await getCollection(kind).reorder(orderedIds);
-  revalidateCollection(kind);
+  revalidateSite();
 }
 
 export async function saveAbout(content: AboutContent): Promise<void> {
   await requireAdmin();
   await updateAboutContent(content);
-  revalidatePath("/about");
+  revalidateSite();
 }
 
 export async function saveSiteLinks(links: SiteLinks): Promise<void> {
   await requireAdmin();
   await updateSiteLinks(links);
-  revalidatePath("/", "layout");
+  revalidateSite();
 }
