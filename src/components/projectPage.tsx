@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { ProjectDetail } from "@/components/projectDetail";
 import type { CollectionKind } from "@/lib/collections";
+import { snippet } from "@/lib/snippet";
 import { getCollection } from "@/services/projects";
 import { getSiteLinks } from "@/services/settings";
 
@@ -14,7 +15,7 @@ export const projectMetadata = async (
   );
   if (!project) return { title: "Not found" };
   // The first words of the story make the best search snippet.
-  const summary = (project.strategy || project.description).slice(0, 160);
+  const summary = snippet(project.strategy || project.description, 160);
   return {
     title: project.name,
     ...(summary && { description: summary }),
